@@ -1,0 +1,13 @@
+# Terraform local files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Sensitive Terraform variables
+*.tfvars
+*.tfvars.json
+
+# Python cache
+__pycache__/
+*.pyc
