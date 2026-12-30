@@ -46,3 +46,24 @@ jobs:
           done
           curl --fail http://127.0.0.1:8000/
           curl --fail http://127.0.0.1:8000/version.json
+      - name: Stamp release version
+        run: |
+          VERSION=$(node -p "require('./site/version.json').version")
+          COMMIT="${GITHUB_SHA}"
+          echo "{\"version\":\"${VERSION}\",\"commit\":\"${COMMIT}\"}" > site/version.json
+
+      - name: Create release package
+        run: |
+          mkdir -p release
+          cd site
+          zip -r ../release/ecosort-${GITHUB_SHA::7}.zip .
+          cd ..
+          cd release
+          sha256sum *.zip > SHA256SUMS.txt
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecosort-release
+          path: release/
+          retention-days: 30
