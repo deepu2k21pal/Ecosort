@@ -1,0 +1,22 @@
+name: EcoSort Azure OIDC Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  azure-login:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: e6434443-3973-4903-9dcd-87a3832b368a
+          tenant-id: 09af093f-06a6-4805-be6d-453be6a1a85e
+          subscription-id: 44d80e79-9051-4a78-b819-ed7e1db15997
+
+      - name: Verify Azure login
+        run: az account show --output table
