@@ -1,3 +1,4 @@
+
 name: EcoSort CD
 
 on:
@@ -27,6 +28,11 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: release
 
+      - name: Checkout deployment script
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
       - name: Login to Azure using OIDC
         uses: azure/login@v2
         with:
@@ -43,3 +49,17 @@ jobs:
             --source release \
             --auth-mode login \
             --overwrite true
+
+      - name: Deploy release to Azure VM
+        env:
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          SCRIPT_B64=$(base64 -w0 deploy/azure-vm-deploy.sh)
+
+          az vm run-command invoke \
+            --resource-group RG-Birlasoft29 \
+            --name ecosort-vm \
+            --command-id RunShellScript \
+            --scripts "echo '$SCRIPT_B64' | base64 -d > /tmp/azure-vm-deploy.sh && chmod +x /tmp/azure-vm-deploy.sh && /tmp/azure-vm-deploy.sh '$COMMIT_SHA'" \
+            --query "value[].message" \
+            --output tsv
