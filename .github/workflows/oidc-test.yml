@@ -20,3 +20,26 @@ jobs:
 
       - name: Verify Azure login
         run: az account show --output table
+
+      - name: Test private Blob upload
+        run: |
+          echo "EcoSort OIDC upload test" > /tmp/oidc-test.txt
+          BLOB_NAME="validation/oidc-test-${GITHUB_RUN_ID}.txt"
+
+          az storage blob upload \
+            --account-name ecosortreleases29 \
+            --container-name releases \
+            --name "$BLOB_NAME" \
+            --file /tmp/oidc-test.txt \
+            --auth-mode login \
+            --overwrite true
+
+          echo "BLOB_UPLOAD_SUCCESS"
+
+          az storage blob delete \
+            --account-name ecosortreleases29 \
+            --container-name releases \
+            --name "$BLOB_NAME" \
+            --auth-mode login
+
+          echo "BLOB_DELETE_SUCCESS"
