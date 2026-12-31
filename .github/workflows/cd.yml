@@ -30,7 +30,7 @@ jobs:
       - name: Login to Azure using OIDC
         uses: azure/login@v2
         with:
-          client-id: e6434443-3973-4903-9dcd-87a3832b368a
+          client-id: cd4e58cc-da49-4bdf-b130-6128897e299f
           tenant-id: 09af093f-06a6-4805-be6d-453be6a1a85e
           subscription-id: 44d80e79-9051-4a78-b819-ed7e1db15997
 
