@@ -1,7 +1,8 @@
-# EcoSort V1 – local run and validation
+# EcoSort – Azure DevOps Project
 
-Static HTML/CSS/JavaScript application for a fictional recycling intake facility.
-No backend, database, npm installation or Docker is required. Synthetic data only.
+Static recycling intake application deployed on Microsoft Azure using Nginx. This project demonstrates Terraform infrastructure, GitHub Actions CI/CD, secure Azure deployment, monitoring, alerting and rollback.
+
+The frontend uses HTML, CSS and JavaScript. It has no backend or database; application data is synthetic and stored in browser localStorage.
 Browser localStorage is per browser and origin, not shared with other users or sites.
 
 ## Windows CMD
@@ -34,5 +35,30 @@ Do not open index.html via file://.
 - tests/: Node built-in test runner tests; not published to web root.
 - README.md: local execution procedure.
 
-Terraform, GitHub Actions workflow and deployment scripts are student assignment
-tasks, intentionally not supplied. Follow the separate brief for V1 and V2.
+
+## Azure DevOps Implementation
+
+- Azure infrastructure managed through Terraform.
+- Ubuntu 22.04 virtual machine running Nginx.
+- GitHub Actions CI for tests, syntax checks and release packaging.
+- GitHub Actions CD using Azure OIDC authentication.
+- Private Azure Blob Storage for release artifacts.
+- VM User-Assigned Managed Identity for secure artifact downloads.
+- SHA256 checksum verification.
+- Versioned releases and automatic rollback.
+- Prometheus and Grafana monitoring.
+- Node Exporter and Blackbox Exporter.
+- Website availability and high-latency alerts.
+
+## Application Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `/` | EcoSort application |
+| `/health.json` | Health verification |
+| `/version.json` | Version and commit information |
+
+## Documentation
+
+- `docs/architecture.md` – system architecture.
+- `docs/deployment-runbook.md` – deployment and monitoring procedures.

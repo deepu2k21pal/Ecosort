@@ -1,80 +1,95 @@
 # EcoSort Deployment Runbook
 
 ## 1. Project Overview
+
 EcoSort is a static recycling intake application deployed on an Azure Linux Virtual Machine using Nginx.
 
+The project demonstrates infrastructure management, automated CI/CD, secure release delivery, monitoring, alerting and rollback.
+
 ## 2. Infrastructure
-- Cloud Provider: Microsoft Azure
-- Operating System: Ubuntu 22.04
-- Web Server: Nginx
-- Infrastructure as Code: Terraform
-- Monitoring: Prometheus, Grafana, Node Exporter and Blackbox Exporter
-- CI/CD: GitHub Actions
+
+| Component | Configuration |
+|---|---|
+| Cloud Provider | Microsoft Azure |
+| Resource Group | RG-Birlasoft29 |
+| Region | Central India |
+| VM | ecosort-vm |
+| Operating System | Ubuntu 22.04 |
+| Web Server | Nginx |
+| Infrastructure as Code | Terraform |
+| Release Storage | Azure Blob Storage |
+| CI/CD | GitHub Actions |
+| Authentication | OIDC and Managed Identity |
+| Monitoring | Prometheus and Grafana |
+| Exporters | Node Exporter and Blackbox Exporter |
 
 ## 3. Continuous Integration
-The GitHub Actions CI workflow performs:
-1. Node.js application tests.
-2. JavaScript syntax validation.
-3. HTTP smoke testing.
-4. Release version and commit SHA stamping.
-5. ZIP packaging of application files.
-6. SHA256 checksum generation.
-7. GitHub artifact publishing.
 
-## 4. Deployment Process
-1. Developer pushes reviewed code to the main branch.
-2. GitHub Actions runs CI checks.
-3. A versioned ZIP release is generated.
-4. The deployment pipeline authenticates to Azure using trainer-provided OIDC access.
-5. The release package is uploaded to the private Azure Blob Storage container.
-6. The VM runtime managed identity downloads the release.
-7. SHA256 checksum is verified.
-8. The release is extracted into a version-specific directory.
-9. Nginx is switched to the new release.
+Workflow: `.github/workflows/ci.yml`
 
-## 5. Health Verification
-- Check `/health.json` returns HTTP 200.
-- Check `/version.json` displays the expected release version and commit SHA.
-- Verify the website loads correctly through Nginx.
+The CI pipeline performs:
 
-## 6. Rollback Procedure
-If deployment verification fails:
-1. Restore the previous release symlink.
-2. Reload Nginx.
-3. Verify the previous application version.
-4. Investigate the failed release before retrying.
+1. Repository checkout.
+2. Node.js setup.
+3. Application unit tests.
+4. JavaScript syntax validation.
+5. HTTP smoke testing.
+6. Release version and commit SHA stamping.
+7. ZIP release packaging.
+8. SHA256 checksum generation.
+9. GitHub Actions artifact publishing.
 
-## 7. Monitoring and Alerting
+## 4. Continuous Deployment
 
-Prometheus collects infrastructure and website metrics.
-Grafana displays:
-- Website availability
-- CPU utilization
-- Memory utilization
-- Disk utilization
-- HTTP response time
-- HTTP status code
+Workflow: `.github/workflows/cd.yml`
 
-Two Prometheus alerts are configured:
-- EcoSortWebsiteDown: fires when the website probe fails for 1 minute.
-- EcoSortHighLatency: fires when response time exceeds 500ms for 1 minute.
+The CD workflow starts after successful CI completion for a push to main.
 
-### Alert Testing Evidence
-- Website downtime test: stopped Nginx; EcoSortWebsiteDown entered firing state.
-- Recovery test: restarted Nginx; the alert returned to inactive.
-- High-latency test: temporarily lowered the threshold to 0.1ms; EcoSortHighLatency entered firing state.
-- Restored the original 500ms threshold and verified the alert returned to inactive.
-- Both alert rules reported healthy status in Prometheus.
+Deployment sequence:
 
-## 8. Security
-- SSH access is restricted to the approved IP.
-- Monitoring services listen on localhost.
-- VM downloads private releases using its attached Azure User-Assigned Managed Identity.
-- Blob access was tested successfully using the VM managed identity.
-- No credentials or Terraform state files are stored in Git.
+1. Checkout deployment script from the CI commit.
+2. Download the matching CI artifact.
+3. Verify ZIP and checksum files.
+4. Authenticate to Azure using GitHub Actions OIDC.
+5. Upload release to private Azure Blob Storage.
+6. Execute deployment through Azure VM Run Command.
+7. Obtain a Storage access token using VM Managed Identity.
+8. Download the ZIP and SHA256 checksum.
+9. Verify checksum integrity.
+10. Validate release version and commit SHA.
+11. Extract into a version-specific release directory.
+12. Update the current release symlink.
+13. Validate and reload Nginx.
+14. Verify application health and deployed commit.
 
-## 9. Remaining Work
-- Configure and verify automated GitHub Actions OIDC deployment authentication.
-- Automate private Blob release upload from the GitHub Actions pipeline.
-- Automate deployment through Azure Run Command.
-- Complete final end-to-end automated CI/CD verification.
+Both alert rules were tested for firing and recovery.
+
+## 8. Security Configuration
+
+- SSH access is restricted through Azure NSG to the approved source IP.
+- HTTP access is allowed through port 80.
+- Monitoring services are restricted to localhost.
+- GitHub Actions uses Azure OIDC authentication.
+- VM uses User-Assigned Managed Identity for private Blob Storage access.
+- SHA256 checksum verification protects release integrity.
+- Terraform state and sensitive variable files are ignored by Git.
+
+The Azure NSG is the active inbound network security boundary. UFW is currently inactive.
+
+## 9. Verified Project Status
+
+- Azure infrastructure managed through Terraform.
+- GitHub Actions CI and CD pipelines.
+- Azure OIDC authentication.
+- Private Blob Storage release upload.
+- VM Managed Identity release download.
+- SHA256 release verification.
+- Versioned deployment directories.
+- Nginx release switching and automatic rollback.
+- Health and version verification.
+- Prometheus monitoring and Grafana dashboard.
+- Website availability and latency alert testing.
+
+## 10. Operational Notes
+
+Keep SSH private keys, Azure credentials, Terraform state and sensitive configuration files out of the Git repository.
