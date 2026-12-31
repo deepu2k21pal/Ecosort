@@ -1,0 +1,45 @@
+name: EcoSort CD
+
+on:
+  workflow_run:
+    workflows: ["EcoSort CI"]
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download CI release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ecosort-release
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release
+
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: e6434443-3973-4903-9dcd-87a3832b368a
+          tenant-id: 09af093f-06a6-4805-be6d-453be6a1a85e
+          subscription-id: 44d80e79-9051-4a78-b819-ed7e1db15997
+
+      - name: Upload release to private Azure Blob
+        run: |
+          az storage blob upload-batch \
+            --account-name ecosortreleases29 \
+            --destination releases \
+            --destination-path releases/${{ github.event.workflow_run.head_sha }} \
+            --source release \
+            --auth-mode login \
+            --overwrite true
