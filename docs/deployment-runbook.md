@@ -45,6 +45,7 @@ If deployment verification fails:
 4. Investigate the failed release before retrying.
 
 ## 7. Monitoring and Alerting
+
 Prometheus collects infrastructure and website metrics.
 Grafana displays:
 - Website availability
@@ -54,18 +55,26 @@ Grafana displays:
 - HTTP response time
 - HTTP status code
 
-Alerts are configured for website downtime and high response latency.
+Two Prometheus alerts are configured:
+- EcoSortWebsiteDown: fires when the website probe fails for 1 minute.
+- EcoSortHighLatency: fires when response time exceeds 500ms for 1 minute.
+
+### Alert Testing Evidence
+- Website downtime test: stopped Nginx; EcoSortWebsiteDown entered firing state.
+- Recovery test: restarted Nginx; the alert returned to inactive.
+- High-latency test: temporarily lowered the threshold to 0.1ms; EcoSortHighLatency entered firing state.
+- Restored the original 500ms threshold and verified the alert returned to inactive.
+- Both alert rules reported healthy status in Prometheus.
 
 ## 8. Security
 - SSH access is restricted to the approved IP.
 - Monitoring services listen on localhost.
-- Azure deployment uses OIDC authentication.
-- VM downloads releases using a separate managed identity.
+- VM downloads private releases using its attached Azure User-Assigned Managed Identity.
+- Blob access was tested successfully using the VM managed identity.
 - No credentials or Terraform state files are stored in Git.
 
-## 9. Current Pending Work
-- Trainer-provided Azure identities and permissions.
-- GitHub OIDC authentication.
-- Private Blob Storage release upload.
-- Automated deployment through Azure Run Command.
-- Final end-to-end CI/CD verification.
+## 9. Remaining Work
+- Configure and verify automated GitHub Actions OIDC deployment authentication.
+- Automate private Blob release upload from the GitHub Actions pipeline.
+- Automate deployment through Azure Run Command.
+- Complete final end-to-end automated CI/CD verification.
